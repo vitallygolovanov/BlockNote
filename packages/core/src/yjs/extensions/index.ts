@@ -40,6 +40,14 @@ export type CollaborationOptions = {
    * or types. Defaults to "activity".
    */
   showCursorLabels?: "always" | "activity";
+  /**
+   * [fork:host-undo-manager] A Yjs `UndoManager` the HOST owns, for undo history that outlives this
+   * editor: the editor adopts it instead of creating one and never destroys it. The host keeps one per
+   * shared type (for example in a WeakMap keyed by the Y.Doc) and hands it back to the next editor bound
+   * to the same fragment, so a remounted or recreated editor keeps the user's undo stack. It must have
+   * been created for THIS fragment with `ySyncPluginKey` among its tracked origins, as the default is.
+   */
+  undoManager?: Y.UndoManager;
 };
 
 export const CollaborationExtension = createExtension(
@@ -53,7 +61,7 @@ export const CollaborationExtension = createExtension(
         SchemaMigration(options),
         YCursorExtension(options),
         YSyncExtension(options),
-        YUndoExtension(),
+        YUndoExtension({ undoManager: options.undoManager }),
       ],
     } as const;
   },

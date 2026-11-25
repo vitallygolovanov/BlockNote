@@ -136,7 +136,13 @@ const createRemountSafeYUndoPlugin = ({
   });
 
 export const YUndoExtension = createExtension(
-  ({ editor }: ExtensionOptions) => {
+  ({
+    editor,
+    options,
+  }: ExtensionOptions<{ undoManager?: UndoManager } | undefined>) => {
+    // [fork:host-undo-manager] A host-owned manager is adopted and left alive: the host outlives this
+    // editor and hands the manager to the next one (see CollaborationOptions.undoManager).
+    const hostUndoManager = options?.undoManager ?? null;
     // The UndoManager now outlives the ProseMirror *view* (so undo survives view
     // remounts — see createRemountSafeYUndoPlugin), which means it is no longer
     // torn down on view destroy. It must instead be destroyed when the *editor* is
@@ -147,12 +153,14 @@ export const YUndoExtension = createExtension(
     let editorDestroyBound = false;
     return {
       key: "yUndo",
-      prosemirrorPlugins: [createRemountSafeYUndoPlugin()],
+      prosemirrorPlugins: [
+        createRemountSafeYUndoPlugin({ undoManager: hostUndoManager }),
+      ],
       dependsOn: ["yCursor", "ySync"],
       undoCommand: undoCommand,
       redoCommand: redoCommand,
       mount() {
-        if (!editorDestroyBound) {
+        if (!editorDestroyBound && !hostUndoManager) {
           editorDestroyBound = true;
           const undoManager =
             yUndoPluginKey.getState(editor.prosemirrorState)?.undoManager ??
