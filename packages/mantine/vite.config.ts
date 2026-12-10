@@ -89,6 +89,10 @@ export default defineConfig(
             );
           },
           output: {
+            // [fork:no-host-react-compiler] The host app resolves this package by real path outside
+            // node_modules, so Next runs its React Compiler over the bundle; a library should not
+            // depend on its host's compiler (the Rust port miscompiled the Excalidraw fork's bundle).
+            banner: '"use no memo";',
             // Provide global variables to use in the UMD build
             // for externalized deps
             globals: {
